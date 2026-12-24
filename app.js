@@ -1,5 +1,6 @@
 "use strict";
 const RELAY="https://bible-reader-ai.ju4t4r1.workers.dev";
+const AI_ON=false; // AI 功能開關：改成 true 就會恢復（同行小組不受影響）
 /* ---------- data ---------- */
 const BOOKS=[["馬太福音","太",28],["馬可福音","可",16],["路加福音","路",24],["約翰福音","約",21],["使徒行傳","徒",28],["羅馬書","羅",16],["哥林多前書","林前",16],["哥林多後書","林後",13],["加拉太書","加",6],["以弗所書","弗",6],["腓立比書","腓",4],["歌羅西書","西",4],["帖撒羅尼迦前書","帖前",5],["帖撒羅尼迦後書","帖後",3],["提摩太前書","提前",6],["提摩太後書","提後",4],["提多書","多",3],["腓利門書","門",1],["希伯來書","來",13],["雅各書","雅",5],["彼得前書","彼前",5],["彼得後書","彼後",3],["約翰一書","約壹",5],["約翰二書","約貳",1],["約翰三書","約參",1],["猶大書","猶",1],["啟示錄","啟",22],["創世記","創",50],["出埃及記","出",40],["利未記","利",27],["民數記","民",36],["申命記","申",34],["約書亞記","書",24],["士師記","士",21],["路得記","得",4],["撒母耳記上","撒上",31],["撒母耳記下","撒下",24],["列王紀上","王上",22],["列王紀下","王下",25],["歷代志上","代上",29],["歷代志下","代下",36],["以斯拉記","拉",10],["尼希米記","尼",13],["以斯帖記","斯",10],["約伯記","伯",42],["詩篇","詩",150],["箴言","箴",31],["傳道書","傳",12],["雅歌","歌",8],["以賽亞書","賽",66],["耶利米書","耶",52],["耶利米哀歌","哀",5],["以西結書","結",48],["但以理書","但",12],["何西阿書","何",14],["約珥書","珥",3],["阿摩司書","摩",9],["俄巴底亞書","俄",1],["約拿書","拿",4],["彌迦書","彌",7],["那鴻書","鴻",3],["哈巴谷書","哈",3],["西番雅書","番",3],["哈該書","該",2],["撒迦利亞書","亞",14],["瑪拉基書","瑪",4]];
 const GROUPS=[["律法書",[27,28,29,30,31]],["歷史書",[32,33,34,35,36,37,38,39,40,41,42,43]],["詩歌智慧書",[44,45,46,47,48]],["大先知書",[49,50,51,52,53]],["小先知書",[54,55,56,57,58,59,60,61,62,63,64,65]],["福音書",[0,1,2,3]],["使徒行傳",[4]],["保羅書信",[5,6,7,8,9,10,11,12,13,14,15,16,17]],["普通書信",[18,19,20,21,22,23,24,25]],["啟示錄",[26]]];
@@ -137,7 +138,7 @@ async function renderRead(){
   <div class="rhead"><div class="chead"><h1>${BOOKS[b][0]} ${c}</h1>${streakChip()}<span class="sp"></span>
    <button class="toggle ${pref.en?"on":""}" data-act="en">EN</button>
    <button class="iconbtn" data-act="prev" ${P?"":"disabled"}>${I.l}</button><button class="iconbtn" data-act="next" ${N?"":"disabled"}>${I.r}</button></div>
-  <div class="mseg"><button class="${mseg=="text"?"on":""}" data-seg="text">經文</button><button class="${mseg=="guide"?"on":""}" data-seg="guide">導讀</button><button class="${mseg=="qa"?"on":""}" data-seg="qa">問答</button><button class="${mseg=="ai"?"on":""}" data-seg="ai">AI</button><span class="sp"></span>${streakChip()}</div></div>
+  <div class="mseg"><button class="${mseg=="text"?"on":""}" data-seg="text">經文</button><button class="${mseg=="guide"?"on":""}" data-seg="guide">導讀</button><button class="${mseg=="qa"?"on":""}" data-seg="qa">問答</button>${AI_ON?`<button class="${mseg=="ai"?"on":""}" data-seg="ai">AI</button>`:""}<span class="sp"></span>${streakChip()}</div></div>
   ${mseg=="guide"&&!wide()?`<div class="guide">${guideHTML()}</div>`:mseg=="qa"&&!wide()?`<div class="guide">${qaHTML()}</div>`:mseg=="ai"&&!wide()?`<div class="aitab"><div class="label">${BOOKS[b][0]} ${c}${sel?":"+sel:""}${sel?' <button class="linkbtn" data-aiall="1">改問整章</button>':""}</div>${askHTML(sel?"v":"c")}</div>`:`<div class="text">${verses}</div>`}
   <div class="pager"><button data-act="prev" ${P?"":"hidden"}>← ${P?chRef(P):""}</button>
    <button data-act="next" class="${N?"":"done"}">${isRead(b,c)?"":"讀完，"}${N?chRef(N)+" →":"完成"}</button></div>
@@ -176,14 +177,13 @@ function verseHTML(){
  const v=getV(b,c,sel),t=(curText.find(x=>x[0]==sel)||[])[1]||"";
  return `<div class="vref">${BOOKS[b][0]} ${c}:${sel}</div><div class="vtext">${esc(t)}</div>
   <div class="colors">${COLORS.map(k=>`<button class="c-${k} ${v.h==k?"on":""}" data-hl="${k}" aria-label="劃線"></button>`).join("")}<button class="c-x" data-hl="">清除</button></div>
-  <div class="field"><div class="label">筆記</div><textarea id="note" placeholder="寫下領受或疑問">${esc(v.n||"")}</textarea></div>
-  <button class="btn ghost" data-askverse="1">問 AI 這一節</button>`;
+  <div class="field"><div class="label">筆記</div><textarea id="note" placeholder="寫下領受或疑問">${esc(v.n||"")}</textarea></div>${AI_ON?'\n  <button class="btn ghost" data-askverse="1">問 AI 這一節</button>':""}`;
 }
 function askHTML(scope){return `<div class="ask"><input id="q-${scope}" placeholder="${scope=="v"?"這節的背景是什麼？":"這章的主旨是什麼？"}"><button class="btn" data-ask="${scope}">問</button></div><div class="answer" id="a-${scope}" hidden></div>${aiHistHTML()}`}
 function renderSide(){
  if(!wide())return;
- const t=pref.stab;
- $("#side").innerHTML=`<div class="stabs">${[["guide","導讀"],["note","劃線筆記"],["qa","問答"],["ai","問 AI"]].map(([k,n])=>`<button data-stab="${k}" aria-selected="${t==k}">${n}</button>`).join("")}</div>
+ const t=!AI_ON&&pref.stab=="ai"?"guide":pref.stab;
+ $("#side").innerHTML=`<div class="stabs">${[["guide","導讀"],["note","劃線筆記"],["qa","問答"],...(AI_ON?[["ai","問 AI"]]:[])].map(([k,n])=>`<button data-stab="${k}" aria-selected="${t==k}">${n}</button>`).join("")}</div>
  <div class="spane">${t=="guide"?`<div class="guide">${guideHTML()}</div>`:t=="note"?verseHTML():t=="qa"?`<div class="guide">${qaHTML()}</div>`:`<div class="label">${BOOKS[pref.b][0]} ${pref.c}${sel?":"+sel:""}</div>${askHTML("c")}`}</div>`;
 }
 function pickVerse(n){
@@ -381,11 +381,11 @@ function renderSettings(){
   <div class="ask"><input id="gh" type="password" value="${esc(tok)}" placeholder="ghp_…" autocomplete="off"><button class="btn" data-act="sync">同步</button></div>
   <div class="status" id="syncst">${last?"上次同步："+new Date(last).toLocaleString("zh-TW"):""}</div>
   <p class="hint" style="margin-top:6px"><a href="https://github.com/settings/tokens/new?scopes=gist&description=%E6%96%B0%E7%B4%84%E8%AE%80%E7%B6%93%E6%9C%AC" target="_blank" rel="noopener" style="color:inherit">產生 token</a></p></div>
- <div class="grp"><h3>AI 邀請碼</h3><div class="ask"><input id="code" value="${esc(ls.get("br.code",""))}" placeholder="例如 ab3k-9xmp" autocomplete="off" autocapitalize="off"><button class="btn" data-act="quota">確認</button></div>
+${AI_ON?` <div class="grp"><h3>AI 邀請碼</h3><div class="ask"><input id="code" value="${esc(ls.get("br.code",""))}" placeholder="例如 ab3k-9xmp" autocomplete="off" autocapitalize="off"><button class="btn" data-act="quota">確認</button></div>
   <div class="status" id="quotast">${(q=>q?`本月已用 US$${q.used.toFixed(2)} / US$${q.limit}`:"")(ls.get("br.quota",null))}</div>
   <p class="hint" style="margin-top:6px">沒有邀請碼時，按「問」會開啟 claude.ai。</p></div>
  <div class="grp"><h3>自己的 API Key</h3><div class="ask"><input id="ak" type="password" placeholder="${ls.get("br.ai","")?"已儲存（…"+esc(ls.get("br.ai","").slice(-4))+"）":"sk-ant-…（選填）"}" autocomplete="off"><button class="btn" data-act="aksave">儲存</button>${ls.get("br.ai","")?'<button class="btn ghost" data-act="akclear">清除</button>':""}</div>
-  <div class="status" id="akst">${ls.get("br.code","")?"有邀請碼時會優先使用邀請碼。":""}</div></div>
+  <div class="status" id="akst">${ls.get("br.code","")?"有邀請碼時會優先使用邀請碼。":""}</div></div>`:""}
  <div class="grp"><h3>資料</h3><div class="row"><button class="btn ghost" data-act="export">匯出</button><label class="btn ghost" style="cursor:pointer">匯入<input type="file" id="imp" accept=".json" hidden></label></div></div>
  </div>`;
 }
@@ -504,7 +504,7 @@ document.addEventListener("visibilitychange",()=>{if(document.visibilityState===
 let tx=null,ty=null;
 document.addEventListener("touchstart",e=>{if(pref.view!=="read"||wide()||!e.target.closest("main")){tx=null;return}tx=e.touches[0].clientX;ty=e.touches[0].clientY},{passive:true});
 document.addEventListener("touchend",e=>{if(tx==null)return;const dx=e.changedTouches[0].clientX-tx,dy=e.changedTouches[0].clientY-ty;tx=null;
- if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const order=["text","guide","qa","ai"],k=order.indexOf(mseg)+(dx<0?1:-1);if(k<0||k>3)return;const n=order[k];if(n===mseg)return;mseg=n;renderRead().then(()=>window.scrollTo(0,0))},{passive:true});
+ if(Math.abs(dx)<60||Math.abs(dx)<Math.abs(dy)*1.5)return;const order=["text","guide","qa",...(AI_ON?["ai"]:[])],k=order.indexOf(mseg)+(dx<0?1:-1);if(k<0||k>=order.length)return;const n=order[k];if(n===mseg)return;mseg=n;renderRead().then(()=>window.scrollTo(0,0))},{passive:true});
 document.addEventListener("selectionchange",()=>{clearTimeout(window._st);window._st=setTimeout(showSelbar,250)});
 document.addEventListener("pointerdown",e=>{if(e.target.closest("#selbar"))e.preventDefault()});
 addEventListener("scroll",()=>{if(!$("#selbar").hidden)showSelbar()},true);
