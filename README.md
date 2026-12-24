@@ -41,6 +41,8 @@ https://s1teeey.github.io/bible-reader/
 
 ## AI 問答
 
+目前停用。把 `app.js` 開頭的 `AI_ON` 改成 `true` 就會恢復，中繼站和資料都還在。
+
 - 用邀請碼：經過中繼站 `https://bible-reader-ai.ju4t4r1.workers.dev`，每人每月預設 US$2
 - 用自己的 API key：直接連 Anthropic
 - 邀請碼在 `/admin` 管理
